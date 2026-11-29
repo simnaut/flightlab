@@ -1,7 +1,7 @@
 """The simulation loop: plant + rig + scenario + controller + logging.
 
 Rates (HARNESS_DESIGN.md §2):
-    physics     400 Hz (RK4)
+    physics     200 Hz (RK4)
     controller  chapter's controller_rate_hz (default 50 Hz)
     log         100 Hz
 Sim time never depends on wall-clock time.
@@ -25,7 +25,7 @@ from flightlab.scenario.tunnel import Tunnel
 from flightlab.sim.log import RunLog
 from flightlab.sim.observations import build_observations, is_finite_number
 
-PHYSICS_HZ = 400
+PHYSICS_HZ = 200
 LOG_HZ = 100
 DEG = math.pi / 180.0
 
@@ -36,7 +36,7 @@ class ControllerError(Exception):
     """The student's controller raised an exception or returned something invalid."""
 
     def __init__(self, message, details=""):
-        super().__init__(message)
+        super().__init__(message, details)      # both in args, so it survives pickling
         self.message = message
         self.details = details
 
@@ -57,6 +57,54 @@ def _student_traceback(exc):
     return "".join(lines)
 
 
+def apply_plant(ac, plant):
+    """Make ``ac`` the true plant for a run: the real aircraft differs from the
+    numbers in aircraft/<name>.yaml, which stay the student's (nominal) model.
+
+    The differences are physical causes, so the coefficients they touch move
+    together the way they would on a real aircraft:
+
+    - ``tail_efficiency``: the horizontal tail works this much as well as the
+      data sheet says. Every coefficient's tail share (the yaml's ``tail``
+      block) scales by it: stability, pitch damping and elevator power together.
+    - ``cg_shift_mac``: the CG sits this fraction of the mean chord forward (+)
+      or aft (-) of the data sheet. The dynamics carry lift to the actual CG, so
+      this changes Cm0 and Cm_alpha (and a little Cm_de) by itself.
+    - ``aero_scale``: multiplies single coefficients, for causes that touch only
+      one of them (e.g. Cm0, from wing camber and incidence).
+    """
+    plant = plant or {}
+    eta = float(plant.get("tail_efficiency", 1.0))
+    if eta != 1.0:
+        tail = getattr(ac, "tail", None)
+        if tail is None:
+            raise ValueError(f"plant.tail_efficiency: {ac.name} has no tail block")
+        for name, share in vars(tail).items():
+            setattr(ac.aero, name, getattr(ac.aero, name) + (eta - 1.0) * share)
+    shift = float(plant.get("cg_shift_mac", 0.0)) * ac.geometry.c
+    if shift:
+        # Move the whole loaded aircraft, so the inertia about the CG is unchanged
+        ac.mass.cg_dry_x += shift
+        ac.fuel.tank_x += shift
+    for name, factor in (plant.get("aero_scale") or {}).items():
+        if not hasattr(ac.aero, name):
+            raise ValueError(f"plant.aero_scale: {ac.name} has no aero coefficient {name!r}")
+        setattr(ac.aero, name, getattr(ac.aero, name) * float(factor))
+
+
+def pitch_derivatives_about_cg(ac, m_fuel=None):
+    """The pitching-moment coefficients the aircraft actually has about its CG:
+    the yaml's values (about the aero reference point) plus the lift moment
+    from the CG offset. Used to tell students what a plant change means."""
+    from flightlab.models.mass import mass_properties
+    m_fuel = ac.fuel.initial_kg if m_fuel is None else m_fuel
+    _, cg_x, _ = mass_properties(ac, m_fuel)
+    h = (cg_x - ac.aero.ref_point_x) / ac.geometry.c   # CG ahead of the ref point, in chords
+    a = ac.aero
+    return {"Cm0": a.Cm0 - a.CL0 * h, "Cm_alpha": a.Cm_alpha - a.CL_alpha * h,
+            "Cm_q": a.Cm_q - a.CL_q * h, "Cm_de": a.Cm_de - a.CL_de * h}
+
+
 class Simulation:
     def __init__(self, chapter, controller=None, mode="controller", seed=0,
                  initial=None, controller_path=None, physics_hz=PHYSICS_HZ):
@@ -67,6 +115,7 @@ class Simulation:
         self.seed = seed
         self.controller_path = controller_path
         self.ac = load_aircraft(cfg["aircraft"])
+        apply_plant(self.ac, cfg["plant"])
         self.rig = make_rig(cfg["rig"])
 
         if mode == "open_loop" or controller is None:
@@ -77,7 +126,8 @@ class Simulation:
         self.initial.update(initial or {})
 
         tunnel = cfg["tunnel"]
-        self.tunnel = Tunnel(tunnel["airspeed_mps"], tunnel["flow_angle_deg"] * DEG)
+        self.tunnel = Tunnel(tunnel["airspeed_mps"], tunnel["flow_angle_deg"] * DEG,
+                             gusts=cfg["gusts"])
 
         self.references = {}
         for key, points in (cfg.get("reference") or {}).items():
@@ -102,6 +152,9 @@ class Simulation:
         self.k = 0
         self.kick_until = -1.0
         self.kick_sign = 0.0
+        # Scripted kicks (grading disturbances): [(t_s, sign)], applied in time order
+        self._scripted_kicks = sorted((float(k["t_s"]), float(k["sign"]))
+                                      for k in self.cfg.get("kicks") or [])
         self.manual = self.mode == "manual"
         self.manual_elevator = 0.0
         self.telemetry = {}
@@ -160,12 +213,17 @@ class Simulation:
     def _sandbox(self):
         self.log.meta["sandbox"] = True
 
-    def kick(self, sign=1.0):
-        """Apply a short moment pulse (positive = nose up)."""
+    def kick(self, sign=1.0, scripted=False):
+        """Apply a short moment pulse (positive = nose up).
+
+        A kick from the viewer makes the run a sandbox; a scripted one (part of
+        the scenario, e.g. a grading disturbance) doesn't.
+        """
         self.kick_sign = math.copysign(1.0, sign)
         self.kick_until = self.t + self.rig.kick_duration
-        self.log.event(self.t, "kick", sign=self.kick_sign)
-        self._sandbox()
+        self.log.event(self.t, "kick", sign=self.kick_sign, scripted=scripted)
+        if not scripted:
+            self._sandbox()
 
     def set_air(self, airspeed, flow_angle, smooth=True):
         """Wind tunnel: set airspeed (m/s) and flow angle (rad)."""
@@ -237,6 +295,8 @@ class Simulation:
 
     def step(self):
         """Advance one physics step."""
+        while self._scripted_kicks and self.t >= self._scripted_kicks[0][0] - 1e-9:
+            self.kick(self._scripted_kicks.pop(0)[1], scripted=True)
         if self.k % self.ctrl_every == 0:
             self._control()
         t = self.t

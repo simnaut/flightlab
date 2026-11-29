@@ -26,6 +26,24 @@ from flightlab.models.atmosphere import G, density
 from flightlab.models.mass import mass_properties
 
 
+def _cross(a, b):
+    """Cross product of two 3-vectors.
+
+    NumPy's cross handles arrays of any shape. That generality costs more than
+    the arithmetic: it took half of a run's time.
+    """
+    return np.array([a[1] * b[2] - a[2] * b[1],
+                     a[2] * b[0] - a[0] * b[2],
+                     a[0] * b[1] - a[1] * b[0]])
+
+
+def _solve3(A, b):
+    """Solve A x = b for a 3x3 matrix A by Cramer's rule (A is the inertia, never singular)."""
+    c0, c1, c2 = A[:, 0], A[:, 1], A[:, 2]
+    det = c0 @ _cross(c1, c2)
+    return np.array([b @ _cross(c1, c2), c0 @ _cross(b, c2), c0 @ _cross(c1, b)]) / det
+
+
 @dataclass
 class Environment:
     """Everything outside the aircraft that the dynamics depend on.
@@ -84,7 +102,7 @@ def evaluate(x, u, ac, env):
         ac, rho, v_air, omega, x[IDX.surfaces]
     )
     r_ref = np.array([ac.aero.ref_point_x - cg_x, 0.0, 0.0])   # CG -> ref point
-    m_aero = m_aero_ref + np.cross(r_ref, f_aero)
+    m_aero = m_aero_ref + _cross(r_ref, f_aero)
 
     # Propulsion
     n = x[IDX.n]
@@ -100,8 +118,8 @@ def evaluate(x, u, ac, env):
 
     xdot = np.zeros(N_STATES)
     xdot[IDX.pos] = R @ v
-    xdot[IDX.vel] = force / mass - np.cross(omega, v)
-    xdot[IDX.rates] = np.linalg.solve(J, moment - np.cross(omega, J @ omega))
+    xdot[IDX.vel] = force / mass - _cross(omega, v)
+    xdot[IDX.rates] = _solve3(J, moment - _cross(omega, J @ omega))
 
     p, q, r = omega
     q0, q1, q2, q3 = quat

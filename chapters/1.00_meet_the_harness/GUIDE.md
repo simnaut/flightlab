@@ -2,19 +2,19 @@
 
 ## What's new
 
-Everything! In this Part the airplane sits on a **test stand in a wind
-tunnel**. It is pinned at its center of gravity (CG) and can only **pitch**:
+Everything is new. In Part I of the course (chapters 1.00 to 1.18), the
+aircraft sits on a **test stand in a wind tunnel**. It is pinned at its center of gravity (CG) and can only **pitch**:
 rotate nose-up or nose-down. The air blows past it at a constant 55 m/s. The
 only control surface that matters is the **elevator**, the hinged flap at the
 back of the horizontal tail.
 
-No code to write in this chapter. The goal is to get a feel for the aircraft
-before you try to control it.
+You write no code in this chapter. The goal is to learn how the aircraft
+moves before you control it.
 
 ## Physics you need
 
-The stand removes every motion except pitch, so the whole plant is one
-equation: rotational acceleration = pitching moment ÷ moment of inertia.
+The stand removes every motion except pitch, so the whole **plant** (the
+system that your controller controls) is one equation: rotational acceleration = pitching moment ÷ moment of inertia.
 
 ```math
 I_{yy}\,\dot{q} = \bar{q}\,S\,\bar{c}\;C_m, \qquad \dot{\theta} = q
@@ -28,6 +28,12 @@ I_{yy}\,\dot{q} = \bar{q}\,S\,\bar{c}\;C_m, \qquad \dot{\theta} = q
 | $`\bar{q} = \tfrac{1}{2}\rho V^2`$ | dynamic pressure (Pa) |
 | $`S,\ \bar{c}`$ | wing area (m²) and mean chord (m) |
 | $`C_m`$ | pitching-moment coefficient (dimensionless) |
+| $`\alpha`$ | angle of attack: the angle between the wing and the air (rad) |
+| $`\delta_e`$ | elevator angle: trailing edge down is positive (rad) |
+| $`V`$ | airspeed (m/s) |
+
+The dynamic pressure $`\bar{q}`$ and the pitch rate $`q`$ are different
+quantities with similar symbols.
 
 The pitching-moment coefficient is built from **stability derivatives**:
 
@@ -35,9 +41,11 @@ The pitching-moment coefficient is built from **stability derivatives**:
 C_m = C_{m_0} + C_{m_\alpha}\,\alpha + C_{m_q}\,\frac{q\,\bar{c}}{2V} + C_{m_{\delta_e}}\,\delta_e
 ```
 
+The term $`q\,\bar{c}/2V`$ is the pitch rate made dimensionless.
+
 - $`C_{m_\alpha} < 0`$: **static stability.** If the nose goes up, the angle of
-  attack $`\alpha`$ goes up, and the tail pushes the nose back down. Like a
-  weathervane.
+  attack $`\alpha`$ goes up, and the tail pushes the nose back down. A
+  weathervane turns into the wind in the same way.
 - $`C_{m_q} < 0`$: **pitch damping.** Rotating makes the tail swing through the
   air, which resists the rotation.
 - $`C_{m_{\delta_e}} < 0`$: **elevator power.** Positive elevator (trailing
@@ -49,8 +57,9 @@ On the stand the air is horizontal, so **α = θ**, at least until you tilt the
 air (next chapter).
 
 Find these in `flightlab/models/aero.py` and the numbers in
-`aircraft/trainer.yaml`. Read along in Beard & McLain ch. 4 or any flight
-dynamics text under "longitudinal static stability".
+`aircraft/trainer.yaml`. For more background, read chapter 4 of R. W. Beard and
+T. W. McLain, *Small Unmanned Aircraft: Theory and Practice*, or the section on
+"longitudinal static stability" in any flight dynamics text.
 
 ## Observe
 
@@ -75,7 +84,9 @@ dynamics text under "longitudinal static stability".
    flightlab run 1.00 --manual
    ```
 
-   Use the slider or the arrow keys (↓ = pull = nose up, ↑ = push = nose down).
+   Use the slider or the arrow keys. The keys work like a pilot's control stick:
+   ↓ pulls the stick back, which raises the nose. ↑ pushes the stick forward,
+   which lowers the nose.
    Try to hold the nose exactly level (θ = 0). Watch the orange elevator at the
    tail: small moves are drawn enlarged so you can see them, while the plot and
    the readout show the true angle.
@@ -85,15 +96,17 @@ few buttons. More appears as the chapters need it.
 
 ## Your task
 
-Just explore. Then look at `student/ch01_00.py`, the template your
-controllers will start from, and run `flightlab new 1.01` when you're ready.
+Explore the aircraft with the two runs above. Then look at
+`student/ch01_00.py`, the template for your controllers. When you are ready,
+go to chapter 1.01.
 
 ## Questions
 
-Write short answers in `student/notes.md`:
+Write short answers in `student/notes.md`. The questions of every chapter go
+in this file.
 
 1. With the elevator at zero, the aircraft settled at about +3.7°. Use the
    $`C_m`$ equation to explain why. (Hint: what is $`C_m`$ when it stops moving?)
 2. Released at 10°, the aircraft oscillates and then stops. Which derivative
    makes it come back, and which makes it stop swinging?
-3. Holding level by hand: what elevator angle did you end up using?
+3. When you held the nose level by hand, what elevator angle did you use?

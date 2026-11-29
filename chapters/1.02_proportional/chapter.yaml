@@ -21,16 +21,53 @@ observations:
   truth: true
 
 grading:
+  # Every seed draws a slightly different aircraft: the real one never matches
+  # aircraft/trainer.yaml exactly. Only the causes this chapter's lesson needs
+  # vary (HARNESS_DESIGN.md §8): the trim (Cm0) and how well the tail works,
+  # plus the starting angle and, in kick runs, the kick.
+  # Airspeed, flow angle, CG and gusts stay at the data sheet until their own
+  # chapters (1.12-1.15).
+  conditions: &conditions
+    initial: {theta_deg: [-3, 3]}
+    plant: {tail_efficiency: [0.9, 1.1]}
+    aero_scale: {Cm0: [0.75, 1.25]}
   scenarios:
     - name: Pitch steps
+      about: the steps in What's new (level, +5°, −3°)
+      seeds: 4
+      randomize: *conditions
+      # Worst cases: every combination of the two causes' ends.
+      corners:
+        - {name: weak tail and high C_m0, plant: {tail_efficiency: low}, aero_scale: {Cm0: high}}
+        - {name: weak tail and low C_m0, plant: {tail_efficiency: low}, aero_scale: {Cm0: low}}
+        - {name: strong tail and high C_m0, plant: {tail_efficiency: high}, aero_scale: {Cm0: high}}
+        - {name: strong tail and low C_m0, plant: {tail_efficiency: high}, aero_scale: {Cm0: low}}
+    - name: Kick while level
+      about: hold θ = 0 for 12 s; a short push on the nose comes at 3 to 5 s
       seeds: 3
+      duration_s: 12
+      reference: {theta_deg: [[0, 0]]}
       randomize:
-        initial_theta_deg: [-3, 3]
+        <<: *conditions
+        kick: {t_s: [3, 5], sign: [-1, 1]}
+      # Recovery depends on the damping, so on the tail, not on the trim.
+      # Both directions: the kick and C_m0 add on one side and oppose on the other.
+      corners:
+        - {name: weak tail and nose-up kick, plant: {tail_efficiency: low}, kick: {sign: high}}
+        - {name: weak tail and nose-down kick, plant: {tail_efficiency: low}, kick: {sign: low}}
+        - {name: strong tail and nose-up kick, plant: {tail_efficiency: high}, kick: {sign: high}}
+        - {name: strong tail and nose-down kick, plant: {tail_efficiency: high}, kick: {sign: low}}
+  # The same end-of-hold checks in every chapter (see the guide's Pass criteria):
+  # on command, trimmed, stable. Limits change only where the chapter's lesson does.
   checks:
     - metric: steady_state_error
-      max: 1.5
+      max: 1.5   # P's error at K_p about 2.4 or more; trim alone is 6° off (§8.1)
+    - metric: residual_rate
+      max: 1.0
+    - metric: residual_motion
+      max: 0.5
     - metric: overshoot
-      max: 50
+      max: 60   # fails a student who only turns K_p up (K_p 4 and more)
 
 # What appears in the viewer from this chapter on (see VIEWER_FEATURES in
 # flightlab/scenario/chapter.py). Earlier chapters' elements stay.

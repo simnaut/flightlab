@@ -12,6 +12,7 @@ from flightlab.core.state import (IDX, N_COMMANDS, euler_to_quat, initial_state,
                                   quat_to_dcm, quat_to_euler)
 from flightlab.models.aircraft import load_aircraft
 from flightlab.models.atmosphere import G
+from flightlab.sim.simulation import PHYSICS_HZ
 
 DEG = math.pi / 180
 V = 55.0
@@ -30,7 +31,7 @@ def simulate_stand(ac, theta0, seconds, de=0.0, flow=0.0):
     x = initial_state(ac, theta=theta0)
     x[IDX.de] = de
     u = np.zeros(N_COMMANDS)
-    dt = 1 / 400
+    dt = 1 / PHYSICS_HZ
     thetas = []
     for _ in range(int(seconds / dt)):
         x = rk4_step(lambda s: rig.derivative(s, u, ac, env), x, dt)
