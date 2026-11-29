@@ -13,6 +13,7 @@ from flightlab.scenario.chapter import all_chapters, load_chapter, student_filen
 GRADED = [c.id for c in all_chapters() if c.graded]
 
 # Solutions are kept out of the public repo; skip these checks where they're absent.
+# They grade every chapter, so they're slow: pytest -m slow
 needs_solutions = pytest.mark.skipif(
     not any(SOLUTIONS_DIR.glob("ch*.py")),
     reason="reference solutions not present (solutions/ is not published)")
@@ -28,6 +29,7 @@ def test_every_chapter_loads():
         assert ch.guide_path.exists(), f"{ch.id} has no GUIDE.md"
 
 
+@pytest.mark.slow
 @needs_solutions
 @pytest.mark.parametrize("chapter_id", GRADED)
 def test_reference_solution_passes(chapter_id):
@@ -36,6 +38,7 @@ def test_reference_solution_passes(chapter_id):
     assert result.passed, [(c.label, c.value) for c in result.checks]
 
 
+@pytest.mark.slow
 @needs_solutions
 @pytest.mark.parametrize("chapter_id", GRADED[1:])
 def test_previous_solution_is_not_enough(chapter_id):

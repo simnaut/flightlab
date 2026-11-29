@@ -60,11 +60,11 @@ The simulation loop runs several fixed rates on sim time:
 
 ```mermaid
 sequenceDiagram
-    participant P as Physics (400 Hz)
+    participant P as Physics (200 Hz)
     participant S as Sensors (per-sensor rate)
     participant C as Controller (default 50 Hz)
     participant V as Viz (~30 fps)
-    loop every 2.5 ms of sim time
+    loop every 5 ms of sim time
         P->>P: RK4 step of the 6DOF plant + ground contact
         P->>S: true state
     end
@@ -209,7 +209,7 @@ The order is fixed and documented, and exposed as named indices
 ### 4.3 Dynamics core
 
 - Standard rigid-body 6DOF equations (forces and moments in body axes),
-  integrated with fixed-step RK4 at 400 Hz.
+  integrated with fixed-step RK4 at 200 Hz.
 - Implemented as a **pure function** with no hidden state:
 
   ```math
@@ -329,8 +329,12 @@ I_{yy}\,\dot{q} = \bar{q}\,S\,\bar{c}\left(C_{m_0} + C_{m_\alpha}\,\alpha + C_{m
 - Tunnel airspeed profile (gimbal rigs): constant, steps, slow sinusoid.
 - Live air-vector override (stand rigs only, see §5.5): an offset the student
   sets from the viz, added on top of the scenario's scripted air vector.
-- Parameter uncertainty: truth model parameters randomly perturbed (e.g., ±10%
-  on derivatives) per seeded scenario, so tuning against one run isn't enough.
+- Parameter uncertainty: the true plant differs from the yaml by physical
+  causes (tail efficiency, CG shift, single coefficients), drawn per seeded
+  grading scenario (§8), so tuning against one run isn't enough.
+- Scripted gusts: 1 − cosine bumps in tunnel flow angle (`gusts`, or drawn per
+  seed with `randomize.gust`). Scripted kicks: short moment pulses (`kicks`,
+  or `randomize.kick`), the Part I disturbance before gusts arrive in 1.12.
 
 ### 4.10 Actuators
 
@@ -395,7 +399,7 @@ flowchart LR
   advances the sim by `elapsed wall time × speed` unless paused. Pause,
   single-step (one controller period), playback speed and reset are Python
   state, not client state.
-  - The sim moves in whole 2.5 ms physics steps, so each tick lands up to one
+  - The sim moves in whole 5 ms physics steps, so each tick lands up to one
     step past its target. The next tick aims from the *intended* sim time,
     not from where the sim landed, so 1× stays at real time instead of
     drifting fast.
@@ -598,8 +602,9 @@ in real time and watch their controller respond.
   - **Reset air** returns to the chapter's scripted air vector.
 - **Direct manipulation:** the air arrows in the side (and, from Part III,
   top/rear) views can be dragged. Arrow length = airspeed, tilt = flow angle.
-- **Step vs smooth:** a toggle chooses whether changes apply instantly (a step,
-  like a sharp-edged gust) or ramp in over about a second.
+- **Sudden vs smooth:** a toggle chooses whether changes apply instantly (like a
+  sharp-edged gust) or ramp in over about a second. It is called *Sudden*, not
+  *Step*, because **Step** is the button that advances one controller update.
 - **Cause and effect in the plots:** airspeed and flow angles get their own
   plot traces, so the student sees "I tilted the air" on the same time axis as
   "α jumped, θ dipped, the elevator moved, θ recovered".
@@ -669,18 +674,18 @@ Wind-tunnel stand, constant airspeed, pivot at the CG. Only the elevator matters
 | # | New concept | Student does | Graded on |
 |---|---|---|---|
 | 1.00 | Meet the harness | Run open loop and watch it settle; fly by hand in manual mode | — (orientation) |
-| 1.01 | Trim | Return a constant elevator that holds θ = 0 (found by experiment) | \|θ\| < 0.5° after 10 s |
-| 1.02 | Proportional control | $`\delta_e = -K_p(\theta_{cmd} - \theta)`$; observe steady-state error from $`C_{m_0}`$ and oscillation at high gain | θ within 2° of command |
-| 1.03 | Derivative / damping | Add rate feedback using q; see overshoot vanish | Overshoot < 10%, settling < 3 s |
-| 1.04 | Integral action | PID; steady-state error removed | Steady-state error < 0.2° |
-| 1.05 | Step and ramp tracking | Command schedule of steps and ramps; tune for a trade-off | RMS tracking error, control effort |
+| 1.01 | Trim | Return a constant elevator that holds θ = 0 (found by experiment and by calculation) | On command ≤ 0.5°, trimmed, stable |
+| 1.02 | Proportional control | $`\delta_e = -K_p(\theta_{cmd} - \theta)`$; observe steady-state error from $`C_{m_0}`$ and oscillation at high gain | On command ≤ 1.5°, overshoot ≤ 60 % |
+| 1.03 | Derivative / damping | Add rate feedback using q; see overshoot vanish | Overshoot ≤ 10 %, settling ≤ 1 s |
+| 1.04 | Integral action | PID; steady-state error removed | On command ≤ 0.2° |
+| 1.05 | Step and ramp tracking | Command schedule of steps and ramps; tune for a trade-off | RMS error ≤ 0.9°, elevator ≤ 15° |
 | 1.06 | Surface limits | Saturation causes integrator windup; implement anti-windup | Recovery from large step without overshoot blowup |
 | 1.07 | Rate limits | Elevator can't move instantly; retune | Same as 1.05 under rate limit |
 | 1.08 | Servo lag | First-order actuator lag; see phase loss cause oscillation | Stability margin proxy (no sustained oscillation) |
 | 1.09 | Discrete time | Controller rate drops to 20 Hz, one-step compute delay | Same as 1.05 at 20 Hz |
 | 1.10 | Sensor noise | Noisy θ and q; raw derivative chatters; filter it | Elevator activity (RMS δe rate) below limit |
 | 1.11 | Sensor bias | Constant bias on θ; understand what integral can't fix | Explain + pass with bias-aware design |
-| 1.12 | Vertical gusts | α ≠ θ for the first time; discrete gusts | Peak θ deviation per gust |
+| 1.12 | Vertical gusts | α ≠ θ in grading for the first time; discrete gusts | Peak θ deviation per gust |
 | 1.13 | Turbulence | Continuous Dryden turbulence | RMS θ error |
 | 1.14 | Airspeed changes | Tunnel speed varies; control power $`\propto \bar{q}`$; gain scheduling | Consistent response across speeds |
 | 1.15 | CG location | CG moves aft toward neutral point; less stable airframe | Pass at 3 CG positions |
@@ -824,12 +829,120 @@ Truth is always in the logs for grading and post-run analysis.
 - `chapter.yaml` defines scenarios (initial conditions, references, disturbances)
   and metrics with thresholds.
 - `flightlab grade` runs each scenario headless across N seeds and prints a
-  report: per-metric value vs threshold, pass/fail, and a link to the run logs.
+  report: per-metric value vs threshold, pass/fail, the worst run with the
+  conditions it drew, and a link to the run logs.
+- **Graded for robustness, not for one aircraft.** From 1.02 on, every seed
+  draws a slightly different aircraft (`grading.scenarios[].randomize`), so a
+  controller tuned against, or computed from, the exact numbers in
+  `aircraft/trainer.yaml` isn't enough. The yaml stays the student's model;
+  nothing drawn is visible to the controller.
+- **Physical causes, not independent coefficients.** The plant varies by
+  causes (`sim.simulation.apply_plant`), so the coefficients a cause touches
+  move together as they would on a real aircraft:
+  - `plant.tail_efficiency` multiplies the tail's share of each coefficient
+    (the yaml's `tail` block): stability, pitch damping and elevator power
+    together. A value of 1 is the data sheet. This factor is not the tail
+    dynamic-pressure ratio η in the yaml's comment.
+  - `plant.cg_shift_mac` moves the CG by a fraction of the mean aerodynamic
+    chord (MAC). The dynamics then compute the moment of the lift about the
+    new CG. This changes C_m0 and C_mα, and C_mq and C_mδe a little.
+  - `aero_scale` multiplies one coefficient, for causes that touch only it
+    (C_m0, from wing camber and incidence).
+
+  Scaling coefficients one at a time was tried first and dropped: it produced
+  aircraft that can't exist, such as weak pitch damping with a strong
+  elevator, and those impossible worst cases set the limits.
+- **Only what the chapter's lesson needs varies.** Each disturbance and
+  uncertainty is a concept with its own chapter, so it stays at the data sheet
+  until then:
+
+  | Varies in grading | From | Range | Why then |
+  |---|---|---|---|
+  | starting θ | 1.01 | ±5° (1.01), ±3° | a controller must not depend on one start |
+  | C_m0 (`aero_scale`) | 1.02 | ±25 % | "the model's trim is wrong": the reason for P's steady-state error (1.02) and what integral action fixes (1.04) |
+  | tail efficiency (`plant`) | 1.02 | ±10 % | "the aircraft responds more or less than the model": tunings must not fit one exact aircraft |
+  | one kick (`kick`) | 1.02 | at 3–5 s, either sign | recovery to trimmed and stable after a disturbance that keeps α = θ (the gusts of 1.12 change α separately) |
+  | vertical gusts | 1.12 | — | α ≠ θ is that chapter's concept |
+  | airspeed | 1.14 | — | control power ∝ q̄, gain scheduling |
+  | CG position | 1.15 | — | CG location and stability |
+  | all of the above, wider | 1.18 | — | Part I capstone |
+
+  These ranges are teaching choices, not measured data: big enough that an
+  exact-model controller fails, small enough that the chapter's technique
+  passes at every worst case. Tail efficiency is among the least certain
+  parts of a stability estimate. Weighing the aircraft gives the CG much more
+  accurately. So the grader varies the tail, not the CG, to vary how the
+  aircraft responds.
+- **Worst cases run every time.** Besides its seeded draws, each scenario
+  lists named worst cases (`corners`): with two causes, all four combinations
+  of their range ends, plus a nose-up and a nose-down kick with a weak tail and
+  with a strong tail. Seeds only
+  sample the ranges; the worst cases make sure the extremes are always tested.
+  A seed always draws the same values, so any failing run can be replayed.
+  Each entry under `randomize` is `[low, high]` (uniform) or a fixed number.
+  A worst case names `low`, `high` or `mid` for each value it sets.
+- **What a pass means:** at the end of every hold the aircraft is *on the
+  command* (steady-state error), *trimmed* (pitch rate near zero,
+  `residual_rate`) and *stable* (no remaining swing or drift,
+  `residual_motion`), on every run, plus the chapter's own checks (overshoot,
+  settling, tracking, effort). Later chapters add fidelity (actuators, sensors,
+  turbulence) and causes; the same three conditions keep applying.
+- 1.01 (Trim) is the exception: a constant trim elevator has exactly one right
+  answer, so only the starting angle varies. Its open-loop weakness is what the
+  varied trim in 1.02 exposes.
 - Standard metric library: rise/settling time, overshoot, steady-state error,
   RMS tracking error, peak deviation, control effort / surface activity, mode
   damping estimate, touchdown sink rate, touchdown position, cross-track error,
   mission completion.
 - Grades are local and informational. Progress is stored in `progress.json`.
+
+### 8.1 How the pass criteria are chosen
+
+Each chapter teaches one technique. The limits in its `chapter.yaml` must make
+that technique necessary and sufficient:
+
+- The chapter's technique, at a plain reference tuning, passes on every seed
+  and every worst case, with margin.
+- The previous chapter's technique fails at least one check.
+- A student does not need to find one exact gain. A range of gains passes.
+
+**The same checks in every chapter.** Every graded chapter grades the same three
+end-of-hold conditions (on command, trimmed, stable). A chapter adds a check
+only for the effect it teaches: overshoot from 1.02, settling time from 1.03,
+RMS error and the elevator budget from 1.05.
+
+**A limit stays tight.** When a chapter tightens a limit, later chapters keep
+the tighter value. A student who passed 1.04 already holds 0.2°, so 1.05 does
+not ask for less. A chapter loosens a limit only when the limit conflicts with
+the chapter's lesson, and the reason goes next to the limit in `chapter.yaml`.
+In Part I, only 1.02 does this: P control cannot reach 1.01's 0.5° on command,
+so 1.02 allows 1.5°. From 1.03 on, no limit gets looser. For example, in 1.05
+the 15° elevator budget forces K_p down to about 2, because the 7° step into
+the doublet costs about K_p × 7° of elevator at once. Plain PID still settles
+within 1 s at that gain, so 1.05 keeps the 1 s settling limit.
+
+**Calibration.** The values below are the worst over the seeded runs and the
+worst cases, with the plant ranges of §8 (C_m0 ±25 %, tail efficiency
+±10 %, start ±3°). `tests/test_pass_criteria.py` checks the pass and fail
+results in this table on the grader's seeds. It also checks that each
+reference technique passes on 30 more seeds (`pytest -m slow`).
+
+| Chapter | Limits | Reference technique and worst values | Previous technique fails on |
+|---|---|---|---|
+| 1.02 | on command ≤ 1.5°, overshoot ≤ 60 % | P (K_p 3): 1.23°, 54 %. K_p from about 2.4 to 3.8 passes. | trim only: 6.0° off command. P (K_p 8): 79 % overshoot. |
+| 1.03 | + overshoot ≤ 10 %, settling ≤ 1 s | PD (K_p 4, K_d 0.6): 0.96°, 2 %, 0.36 s | P (K_p 2.5): 50 % overshoot, 1.6 s settling |
+| 1.04 | on command ≤ 0.2° | PID (K_p 4, K_i 4, K_d 0.6): 0.08°, 4.4 %, 0.38 s | PD: 0.96° off command |
+| 1.05 | + RMS error ≤ 0.9°, elevator ≤ 15° | PID (K_p 2, K_i 2.5, K_d 0.3): 0.15°, 5.9 %, 0.66 s, RMS 0.77°, 13.7°. With K_d 0.3, K_p from 1.9 to 2.2 with K_i 2.5 to 3 passes. K_p 1.8 passes with K_i 2.5. | 1.04's PID: 25.9° of elevator |
+
+**Before you loosen a limit**, run `pytest -m slow`. Then confirm both
+conditions:
+
+1. The chapter's technique cannot pass at any reasonable tuning.
+2. The cause is the limit, not the plant ranges or the scenario.
+
+A looser limit often lets the previous technique pass. Then the chapter no
+longer needs the idea that it exists to teach. Change the plant ranges only
+together with §8's table, and rerun the calibration for every chapter.
 
 ---
 

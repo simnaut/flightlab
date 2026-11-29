@@ -304,7 +304,7 @@ function TunnelControls() {
       <output class="readout">${fmt(flowDeg.value, 1, 5)}°</output>
       <label class="inline" title="Changes apply instantly, like a sharp-edged gust">
         <input type="radio" name="ramp" checked=${!smooth.value}
-          onChange=${() => { smooth.value = false; }} /> Step</label>
+          onChange=${() => { smooth.value = false; }} /> Sudden</label>
     </fieldset>`;
 }
 

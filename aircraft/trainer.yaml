@@ -62,6 +62,26 @@ aero:
   Cn_da: -0.0216
   Cn_dr: -0.0645   # positive rudder (trailing edge left) yaws nose left
 
+# How much of each coefficient above comes from the horizontal tail (already
+# included in the totals; the rest is wing and body). Grading uses this to vary
+# the tail's effectiveness as one physical cause: a tail that works 10 % less
+# well weakens all of these together. From the usual tail formulas (e.g.
+# Nelson, "Flight Stability and Automatic Control", ch. 2-3) with typical
+# trainer tail geometry: tail volume V_H = 0.66, tail lift slope a_t = 3.9 /rad,
+# tail dynamic-pressure ratio eta = 0.9, downwash factor 1 - de/da = 0.55, elevator
+# effectiveness 0.5, tail arm 4.6 m:
+#   Cm_alpha_tail = -eta V_H a_t (1 - de/da)    = -1.27   (wing-body +0.66)
+#   Cm_de         = -eta V_H a_t tau            = -1.16   (file: -1.122)
+#   CL_alpha_tail =  eta (S_t/S) a_t (1 - de/da) =  0.41
+# Cm_q, CL_q and the elevator terms come (almost) entirely from the tail.
+tail:
+  Cm_alpha: -1.27
+  Cm_q: -12.4
+  Cm_de: -1.122
+  CL_alpha: 0.41
+  CL_q: 3.9
+  CL_de: 0.43
+
 propulsion:
   T_max_sl: 3500.0 # maximum thrust at sea level, zero airspeed (N)
   V_max: 100.0     # airspeed where thrust falls to zero (m/s)

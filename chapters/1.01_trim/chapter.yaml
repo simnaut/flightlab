@@ -22,13 +22,18 @@ observations:
 grading:
   scenarios:
     - name: Hold level
+      about: hold θ = 0 for 20 s, from a random starting angle
       seeds: 3
       randomize:
-        initial_theta_deg: [-5, 5]
+        initial: {theta_deg: [-5, 5]}
+  # The same end-of-hold checks in every chapter (see the guide's Pass criteria):
+  # on command, trimmed, stable. Limits change only where the chapter's lesson does.
   checks:
     - metric: steady_state_error
-      label: Pitch error (last 5 s)
-      tail_s: 5
+      max: 0.5
+    - metric: residual_rate
+      max: 1.0
+    - metric: residual_motion
       max: 0.5
 
 # What appears in the viewer from this chapter on (see VIEWER_FEATURES in

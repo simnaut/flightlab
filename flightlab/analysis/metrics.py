@@ -20,16 +20,45 @@ def _slice(t, t0, t1):
     return (t >= t0) & (t <= t1 + 1e-9)
 
 
-def steady_state_error(log, signal, schedule, tail_s=3.0, **_):
-    """Largest average |error| over the last ``tail_s`` seconds of each window."""
+# The end-of-hold checks share one definition, the same in every chapter:
+# a hold is a stretch of constant command at least HOLD_S long, and its end is
+# the last END_S of it. There the aircraft must be on command, trimmed (not
+# rotating) and stable (not swinging or drifting).
+HOLD_S = 3.0
+END_S = 1.0
+
+
+def _tails(log, schedule, tail_s, min_hold_s):
+    """Masks for the last ``tail_s`` seconds of each hold (a constant-command
+    window at least ``min_hold_s`` long; quick doublet legs aren't holds)."""
     t = log["t"]
-    e = log[f"ref_{signal}"] - log[signal]
-    worst = 0.0
     for t0, t1, _, _ in _windows(log, schedule, t[-1]):
-        if t1 - t0 < tail_s:
-            continue
-        m = _slice(t, t1 - tail_s, t1)
-        worst = max(worst, float(np.mean(np.abs(e[m]))))
+        if t1 - t0 >= max(tail_s, min_hold_s):
+            yield _slice(t, t1 - tail_s, t1)
+
+
+def steady_state_error(log, signal, schedule, tail_s=END_S, min_hold_s=HOLD_S, **_):
+    """On command: largest average |error| (deg) at the end of any hold."""
+    e = log[f"ref_{signal}"] - log[signal]
+    worst = max((float(np.mean(np.abs(e[m]))) for m in _tails(log, schedule, tail_s, min_hold_s)),
+                default=0.0)
+    return worst / DEG
+
+
+def residual_rate(log, signal, schedule, tail_s=END_S, min_hold_s=HOLD_S, rate_signal="q", **_):
+    """Trimmed: largest |pitch rate| (deg/s) at the end of any hold."""
+    rate = log[rate_signal]
+    worst = max((float(np.max(np.abs(rate[m]))) for m in _tails(log, schedule, tail_s, min_hold_s)),
+                default=0.0)
+    return worst / DEG
+
+
+def residual_motion(log, signal, schedule, tail_s=END_S, min_hold_s=HOLD_S, **_):
+    """Stable: largest peak-to-peak pitch swing (deg) at the end of any hold
+    (still oscillating or drifting shows up here)."""
+    y = log[signal]
+    worst = max((float(np.ptp(y[m])) for m in _tails(log, schedule, tail_s, min_hold_s)),
+                default=0.0)
     return worst / DEG
 
 
@@ -47,8 +76,11 @@ def overshoot(log, signal, schedule, min_step_deg=1.0, **_):
 
 
 def settling_time(log, signal, schedule, band_pct=5.0, min_band_deg=0.25,
-                  min_step_deg=1.0, **_):
-    """Longest time for a step response to stay within a band around its final value.
+                  min_step_deg=1.0, min_hold_s=HOLD_S, **_):
+    """Longest time for a step into a hold to stay within a band around its final value.
+
+    Only steps into a hold count (the same hold definition as the end-of-hold
+    checks): a quick doublet leg isn't meant to settle.
 
     The final value is the average over the last second of the window (so a
     controller with steady-state error can still "settle", just not on target;
@@ -59,7 +91,7 @@ def settling_time(log, signal, schedule, band_pct=5.0, min_band_deg=0.25,
     t, y = log["t"], log[signal]
     worst = 0.0
     for t0, t1, target, step in _windows(log, schedule, t[-1]):
-        if step is None or abs(step) < min_step_deg * DEG:
+        if step is None or abs(step) < min_step_deg * DEG or t1 - t0 < min_hold_s:
             continue
         band = max(abs(step) * band_pct / 100.0, min_band_deg * DEG)
         m = _slice(t, t0, t1)
@@ -107,7 +139,9 @@ def max_surface(log, signal=None, schedule=None, surface="de", t_start=0.0, **_)
 
 
 METRICS = {
-    "steady_state_error": (steady_state_error, "Steady-state error", "deg"),
+    "steady_state_error": (steady_state_error, "On command: steady-state error", "deg"),
+    "residual_rate": (residual_rate, "Trimmed: pitch rate", "deg/s"),
+    "residual_motion": (residual_motion, "Stable: pitch swing", "deg"),
     "overshoot": (overshoot, "Overshoot", "%"),
     "settling_time": (settling_time, "Settling time", "s"),
     "rms_error": (rms_error, "RMS tracking error", "deg"),

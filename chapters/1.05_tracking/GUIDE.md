@@ -2,29 +2,46 @@
 
 ## What's new
 
-A longer **test card**, like a real flight test: steps, a slow pitch-up ramp,
-a hold, a pitch-down ramp, and a fast doublet (quick up-down-up steps). And a
-new rule: an **elevator budget**. Real aircraft can only move the elevator so
-far, so you must stay within **15°**.
+A longer **test card**. In flight testing, a test card is a fixed list of
+manoeuvres that the pilot flies in order. This card has steps, a slow pitch-up
+ramp, a hold, a pitch-down ramp, and a fast **doublet**: a quick step up, a
+quick step down, and a return to level.
+
+| Time | Command θ_cmd |
+|---|---|
+| 0 to 3 s | 0° |
+| 3 to 8 s | +4° |
+| 8 to 13 s | −2° |
+| 13 to 21 s | ramp from −2° up to +8° (1.25°/s) |
+| 21 to 25 s | +8° |
+| 25 to 31 s | ramp from +8° down to −4° (2°/s) |
+| 31 to 34 s | −4° |
+| 34 to 36 s | +3° (doublet) |
+| 36 to 38 s | −3° (doublet) |
+| 38 to 40 s | 0° |
+
+And a new rule: an **elevator budget**. A real aircraft can move its elevator
+only a limited angle, so you must stay within **15°**.
 
 This chapter is about **tuning**: trading tracking accuracy against how hard
 the controller works.
 
 ## Physics you need
 
-Nothing new. This is about engineering judgement:
+No new physics. This chapter is about trade-offs:
 
 - A step command is instant. A P term reacts with an instant elevator jump of
-  $`K_p \times \text{step}`$. A 7° doublet with $`K_p = 3`$ asks for 21° of
-  elevator, which is over budget.
+  $`K_p \times \text{step}`$. The 7° step into the doublet (from −4° to +3°)
+  with $`K_p = 3`$ asks for 21° of elevator, which is over budget.
 - During a **ramp**, the command keeps moving. The controller needs a small
   error to keep the elevator moving with it. More gain means less lag, but more
   gain means bigger elevator jumps on steps.
-- The grader measures **RMS error**, a sort of average size of the error over
-  the whole card:
+- The grader measures **RMS error**, the typical size of the error over
+  the card. It starts after the first second, so the starting angle does not
+  count:
 
 ```math
-e_{RMS} = \sqrt{\frac{1}{T}\int_0^T e^2\,dt}
+e_{RMS} = \sqrt{\frac{1}{T-1}\int_1^T e^2\,dt}
 ```
 
 ## Observe first
@@ -35,46 +52,102 @@ flightlab run 1.05
 flightlab grade 1.05
 ```
 
-Your 1.04 controller probably tracks well but blows the elevator budget on the
-doublet. Look at the **Elevator** plot.
+Your 1.04 controller probably tracks well, but it uses more than 15° of
+elevator on the doublet. Look at the **Elevator** plot.
 
 ## Your task
 
-Retune $`K_p`$, $`K_i`$ and $`K_d`$ to pass all three checks. Keep a table of what you
+Retune $`K_p`$, $`K_i`$ and $`K_d`$ to pass every check. Keep a table of what you
 tried: gains → RMS error, overshoot, max elevator. Plotting the trade-off is
 part of the exercise.
 
-Ideas beyond retuning, if you want to go further:
-
-- **Feedforward:** you know the trim elevator for any θ_cmd from 1.01's
-  equation. Add it directly to the command, so the PID only has to fix what's
-  left.
-- **Setpoint weighting:** apply $`K_p`$ to only part of the command
-  (e.g., $`K_p\,(b\,\theta_{cmd} - \theta)`$ with $`b < 1`$), so steps cause a
-  smaller elevator kick.
-
 ## Pass criteria
 
-| Check | Need |
-|---|---|
-| RMS tracking error | ≤ 0.8° |
-| Overshoot | ≤ 10 % |
-| Max elevator used | ≤ 15° |
+`flightlab grade 1.05` flies 15 runs:
+
+- 8 runs of **Test card**: the test card in What's new (40 s)
+- 7 runs of **Kick while level**: hold θ = 0 for 12 s; a short push on the nose comes at 3 to 5 s
+
+### The aircraft changes from run to run
+
+A real aircraft never matches its data sheet exactly. So the grader changes the aircraft for each run, within the ranges below.
+
+- Use the numbers in `aircraft/trainer.yaml` for your calculations. They are the middle of each range.
+- Make sure that your controller works across the whole range.
+- Your controller can't see the values that the grader chose.
+
+| What changes | Range | Middle (`trainer.yaml`) |
+|---|---|---|
+| Starting pitch angle | −3° to +3° | 0° (the chapter's start) |
+| How well the horizontal tail works | 90 % to 110 % of the data sheet | 100 % |
+| $`C_{m_0}`$ alone (from the wing shape; no other coefficient changes) | −25 % to +25 % | 0.04 |
+| Kick (kick runs only) | a pitching moment of 9500 N·m for 0.1 s, nose-up or nose-down, at 3 to 5 s | no kick |
+
+The horizontal tail makes the aircraft stable, produces its pitch damping, and carries the elevator. So a tail that works less well weakens all three together. The tail's share of $`C_{m_\alpha}`$ is larger than the whole $`C_{m_\alpha}`$, because the wing alone makes the aircraft less stable. So a 10 % change in the tail moves $`C_{m_\alpha}`$ by about 21 %. Together, these changes give the aircraft these pitching-moment coefficients:
+
+| Coefficient | Smallest size | Largest size | `trainer.yaml` |
+|---|---|---|---|
+| $`C_{m_0}`$ | 0.03 | 0.05 | 0.04 |
+| $`C_{m_\alpha}`$ | −0.486 | −0.74 | −0.613 |
+| $`C_{m_q}`$ | −11.16 | −13.64 | −12.4 |
+| $`C_{m_{\delta_e}}`$ | −1.01 | −1.234 | −1.122 |
+
+The grader picks the values for 7 of the runs at random. Each of these runs has a **seed** number, and the same seed always gives the same values.
+
+The other 8 runs are **worst cases**: fixed combinations at the ends of the ranges, where controllers do worst. The worst cases start at the chapter's starting pitch angle. A dash means the middle value, or no kick.
+
+| Worst case | Run | Changes | $`C_{m_0}`$ | $`C_{m_\alpha}`$ | $`C_{m_q}`$ | $`C_{m_{\delta_e}}`$ | Kick |
+|---|---|---|---|---|---|---|---|
+| Weak tail and high $`C_{m_0}`$ | Test card | tail −10 %, $`C_{m_0}`$ +25 % | 0.05 | −0.486 | −11.16 | −1.01 | – |
+| Weak tail and low $`C_{m_0}`$ | Test card | tail −10 %, $`C_{m_0}`$ −25 % | 0.03 | −0.486 | −11.16 | −1.01 | – |
+| Strong tail and high $`C_{m_0}`$ | Test card | tail +10 %, $`C_{m_0}`$ +25 % | 0.05 | −0.74 | −13.64 | −1.234 | – |
+| Strong tail and low $`C_{m_0}`$ | Test card | tail +10 %, $`C_{m_0}`$ −25 % | 0.03 | −0.74 | −13.64 | −1.234 | – |
+| Weak tail and nose-up kick | Kick while level | tail −10 % | 0.04 | −0.486 | −11.16 | −1.01 | nose-up at 4 s |
+| Weak tail and nose-down kick | Kick while level | tail −10 % | 0.04 | −0.486 | −11.16 | −1.01 | nose-down at 4 s |
+| Strong tail and nose-up kick | Kick while level | tail +10 % | 0.04 | −0.74 | −13.64 | −1.234 | nose-up at 4 s |
+| Strong tail and nose-down kick | Kick while level | tail +10 % | 0.04 | −0.74 | −13.64 | −1.234 | nose-down at 4 s |
+
+### What the grader checks
+
+A **hold** is a stretch of at least 3 s where the commanded pitch stays the same. In the last second of every hold, the aircraft must meet these checks:
+
+| Check | Need | Meaning |
+|---|---|---|
+| On command: steady-state error | ≤ 0.2° | The average size of the error θ_cmd − θ is small. |
+| Trimmed: pitch rate | ≤ 1°/s | The nose no longer moves up or down. |
+| Stable: pitch swing | ≤ 0.5° | The highest θ minus the lowest θ is small: no oscillation and no drift. |
+
+The grader also checks each step and the whole run:
+
+| Check | Need | Meaning |
+|---|---|---|
+| Overshoot | ≤ 10 % | After each step of 1° or more, how far θ goes past the new command, as a percentage of the step. |
+| Settling time | ≤ 1 s | After each step of 1° or more into a hold: the time from the step until θ stays inside a band around its final value. The band is ±5 % of the step, and at least ±0.25°. The final value is the average θ in the last second of the hold. |
+| RMS tracking error | ≤ 0.9° | The root-mean-square error over the whole run, after the first second. |
+| Max elevator used | ≤ 15° | The largest elevator deflection during the run. |
+
+Each check uses the worst value from all the runs.
+
+### If a check fails
+
+1. Read the grader's report. It names the run with the worst value, and the values that the grader chose for that run.
+2. Replay that run with `flightlab replay <folder>`. The grader prints the folder at the end of the report.
 
 ## Things to try
 
 - Plot your error during the ramps. Is it constant? Why?
-- Turn the controller rate down in your head: if `update` were called only 10
-  times a second, which of your terms would suffer most? (Chapter 1.09 will
+- The grader calls `update` 50 times a second. Imagine a lower rate: if
+  `update` were called only 20 times a second, which of your terms would
+  suffer most? (Chapter 1.09 will
   find out for real.)
 
 ## Questions
 
-1. Which of the three checks was hardest to satisfy, and what did you trade to
+1. Which check was hardest to satisfy, and what did you trade to
    get it?
 2. During the ramp up, is the aircraft ahead of or behind the command? By about
    how much?
-3. If you used feedforward or setpoint weighting, how much did it help?
 
-**This is the end of milestone 1.** Next up (chapter 1.06): what happens when
+**This is the end of the first group of chapters (1.00 to 1.05).** Next up
+(chapter 1.06): what happens when
 the elevator physically can't go past its limit.

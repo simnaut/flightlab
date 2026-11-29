@@ -6,11 +6,22 @@
 step to +5° at t = 4 s, then step to −3° at t = 12 s. A constant elevator can't
 follow that. Your controller has to **look at the error** and react.
 
-**New in the viewer:** the commanded pitch angle (dashed white in the pitch
-plot, and `cmd` in the readout), a **Step** button that advances one
-controller update, a **Speed** box to slow time down, and **Kick** buttons
-that give the aircraft a short push, so you can see your controller fight
-back. Anything you `self.log()` gets its own plot.
+**New in grading:** the aircraft now changes from run to run, like a real
+aircraft that never quite matches its data sheet. Your controller must work
+for every aircraft in a stated range, not only for the numbers in
+`trainer.yaml`. The ranges are in Pass criteria below. `flightlab run`
+always flies the aircraft in `trainer.yaml`. Only `flightlab grade` changes
+the aircraft.
+
+**New in the viewer:**
+
+- The commanded pitch angle: dashed white in the pitch plot, and `cmd` in the
+  readout.
+- A **Step** button that advances one controller update.
+- A **Speed** box that slows time down.
+- **Kick** buttons that give the aircraft a short push, so you can watch your
+  controller bring the nose back.
+- A plot for each value that you `self.log()`.
 
 ## Physics you need
 
@@ -28,13 +39,13 @@ A **proportional (P) controller** sets the elevator in proportion to the error:
 
 **Why the minus sign?** If the nose is too low, $`e > 0`$. You need nose-up,
 which is **negative** elevator (trailing edge up). Get this sign wrong and the
-controller pushes the nose the wrong way: the aircraft runs away until it hits
-the stand's stop. (Try it! Every control engineer has done this.)
+controller pushes the nose the wrong way. The nose moves further and further
+from the command, until the nose reaches the stand's mechanical stop at ±35°. (Try it! Every control engineer has done this.)
 
 **Steady-state error.** Once things settle, a P controller usually doesn't land
 exactly on the command. The aircraft settles where the elevator moment balances
-the aircraft's own moments, and that elevator needs a nonzero error to
-produce it. Setting $`C_m = 0`$ with your control law gives:
+the aircraft's own moments. To hold that elevator angle, a P controller needs a
+nonzero error, because the elevator angle is $`K_p`$ times the error. Setting $`C_m = 0`$ with your control law gives:
 
 ```math
 |e_{ss}| = \frac{\left|\,C_{m_0} + C_{m_\alpha}\,\theta_{cmd}\,\right|}{|C_{m_\alpha}| + |C_{m_{\delta_e}}|\,K_p}
@@ -63,15 +74,77 @@ self.log("error_deg", error / DEG)      # plot it!
 return Command(elevator=-KP * error)
 ```
 
-Start with `KP = 0.5` and work upward. Watch the **Pitch angle** plot after
+Start with `KP = 0.5`, then increase it. Watch the **Pitch angle** plot after
 each change.
 
 ## Pass criteria
 
-| Check | Need |
-|---|---|
-| Steady-state error (each hold, last 3 s) | ≤ 1.5° |
-| Overshoot | ≤ 50 % |
+`flightlab grade 1.02` flies 15 runs:
+
+- 8 runs of **Pitch steps**: the steps in What's new (level, +5°, −3°)
+- 7 runs of **Kick while level**: hold θ = 0 for 12 s; a short push on the nose comes at 3 to 5 s
+
+### The aircraft changes from run to run
+
+A real aircraft never matches its data sheet exactly. So the grader changes the aircraft for each run, within the ranges below.
+
+- Use the numbers in `aircraft/trainer.yaml` for your calculations. They are the middle of each range.
+- Make sure that your controller works across the whole range.
+- Your controller can't see the values that the grader chose.
+
+| What changes | Range | Middle (`trainer.yaml`) |
+|---|---|---|
+| Starting pitch angle | −3° to +3° | 0° (the chapter's start) |
+| How well the horizontal tail works | 90 % to 110 % of the data sheet | 100 % |
+| $`C_{m_0}`$ alone (from the wing shape; no other coefficient changes) | −25 % to +25 % | 0.04 |
+| Kick (kick runs only) | a pitching moment of 9500 N·m for 0.1 s, nose-up or nose-down, at 3 to 5 s | no kick |
+
+The horizontal tail makes the aircraft stable, produces its pitch damping, and carries the elevator. So a tail that works less well weakens all three together. The tail's share of $`C_{m_\alpha}`$ is larger than the whole $`C_{m_\alpha}`$, because the wing alone makes the aircraft less stable. So a 10 % change in the tail moves $`C_{m_\alpha}`$ by about 21 %. Together, these changes give the aircraft these pitching-moment coefficients:
+
+| Coefficient | Smallest size | Largest size | `trainer.yaml` |
+|---|---|---|---|
+| $`C_{m_0}`$ | 0.03 | 0.05 | 0.04 |
+| $`C_{m_\alpha}`$ | −0.486 | −0.74 | −0.613 |
+| $`C_{m_q}`$ | −11.16 | −13.64 | −12.4 |
+| $`C_{m_{\delta_e}}`$ | −1.01 | −1.234 | −1.122 |
+
+The grader picks the values for 7 of the runs at random. Each of these runs has a **seed** number, and the same seed always gives the same values.
+
+The other 8 runs are **worst cases**: fixed combinations at the ends of the ranges, where controllers do worst. The worst cases start at the chapter's starting pitch angle. A dash means the middle value, or no kick.
+
+| Worst case | Run | Changes | $`C_{m_0}`$ | $`C_{m_\alpha}`$ | $`C_{m_q}`$ | $`C_{m_{\delta_e}}`$ | Kick |
+|---|---|---|---|---|---|---|---|
+| Weak tail and high $`C_{m_0}`$ | Pitch steps | tail −10 %, $`C_{m_0}`$ +25 % | 0.05 | −0.486 | −11.16 | −1.01 | – |
+| Weak tail and low $`C_{m_0}`$ | Pitch steps | tail −10 %, $`C_{m_0}`$ −25 % | 0.03 | −0.486 | −11.16 | −1.01 | – |
+| Strong tail and high $`C_{m_0}`$ | Pitch steps | tail +10 %, $`C_{m_0}`$ +25 % | 0.05 | −0.74 | −13.64 | −1.234 | – |
+| Strong tail and low $`C_{m_0}`$ | Pitch steps | tail +10 %, $`C_{m_0}`$ −25 % | 0.03 | −0.74 | −13.64 | −1.234 | – |
+| Weak tail and nose-up kick | Kick while level | tail −10 % | 0.04 | −0.486 | −11.16 | −1.01 | nose-up at 4 s |
+| Weak tail and nose-down kick | Kick while level | tail −10 % | 0.04 | −0.486 | −11.16 | −1.01 | nose-down at 4 s |
+| Strong tail and nose-up kick | Kick while level | tail +10 % | 0.04 | −0.74 | −13.64 | −1.234 | nose-up at 4 s |
+| Strong tail and nose-down kick | Kick while level | tail +10 % | 0.04 | −0.74 | −13.64 | −1.234 | nose-down at 4 s |
+
+### What the grader checks
+
+A **hold** is a stretch of at least 3 s where the commanded pitch stays the same. In the last second of every hold, the aircraft must meet these checks:
+
+| Check | Need | Meaning |
+|---|---|---|
+| On command: steady-state error | ≤ 1.5° | The average size of the error θ_cmd − θ is small. |
+| Trimmed: pitch rate | ≤ 1°/s | The nose no longer moves up or down. |
+| Stable: pitch swing | ≤ 0.5° | The highest θ minus the lowest θ is small: no oscillation and no drift. |
+
+The grader also checks each step:
+
+| Check | Need | Meaning |
+|---|---|---|
+| Overshoot | ≤ 60 % | After each step of 1° or more, how far θ goes past the new command, as a percentage of the step. |
+
+Each check uses the worst value from all the runs.
+
+### If a check fails
+
+1. Read the grader's report. It names the run with the worst value, and the values that the grader chose for that run.
+2. Replay that run with `flightlab replay <folder>`. The grader prints the folder at the end of the report.
 
 ## Things to try
 
@@ -85,7 +158,10 @@ each change.
 
 ## Questions
 
-1. Using the formula above, what $`K_p`$ do you need for the steady-state error
-   at θ_cmd = −3° to be under 1°? Does the sim agree?
-2. As $`K_p`$ grows, the error shrinks, but what gets worse?
-3. Why can't a P controller alone ever get the error to exactly zero here?
+1. Use the formula above with the numbers in `trainer.yaml`. What $`K_p`$
+   keeps the steady-state error under 1° at θ_cmd = −3°? Does the sim agree?
+2. Now use the coefficient ranges in Pass criteria. Which end of each range
+   makes the error at θ_cmd = −3° biggest? What $`K_p`$ keeps the error under
+   the grader's 1.5° for that aircraft?
+3. As $`K_p`$ grows, the error shrinks. What gets worse?
+4. Why can't a P controller alone ever get the error to exactly zero here?

@@ -18,8 +18,25 @@ DEFAULTS = {
     "initial": {"theta_deg": 0.0},
     "reference": {},
     "observations": {"ref": [], "sensors": [], "truth": False},
+    # The true plant's differences from the aircraft yaml (see sim.simulation.apply_plant)
+    "plant": {"tail_efficiency": 1.0, "cg_shift_mac": 0.0, "aero_scale": {}},
+    "gusts": [],                   # [{t_s, duration_s, flow_angle_deg}] scripted 1-cos gusts
+    "kicks": [],                   # [{t_s, sign}] scripted kicks (short nose-up/down pushes)
     "grading": None,
     "viewer": {"unlock": []},
+}
+
+# What a grading scenario can randomize per seed (grading.scenarios[].randomize).
+# Each entry is [low, high], drawn uniformly, or a fixed number. "plant" and
+# "aero_scale" make the true plant differ from aircraft/<name>.yaml by physical
+# causes (see sim.simulation.apply_plant); the yaml stays the student's model.
+RANDOMIZE = {
+    "initial": {"theta_deg", "q_dps"},
+    "tunnel": {"airspeed_mps", "flow_angle_deg"},
+    "plant": {"tail_efficiency", "cg_shift_mac"},
+    "aero_scale": None,            # any aero coefficient name
+    "gust": {"t_s", "duration_s", "flow_angle_deg"},
+    "kick": {"t_s", "sign"},       # sign: the draw's sign picks nose-up (+) or nose-down (-)
 }
 
 # Viewer elements a chapter can unlock (chapter.yaml: viewer.unlock). Each one
@@ -104,8 +121,46 @@ def load_chapter_file(path):
     if unknown:
         raise ValueError(f"{path}: unknown viewer.unlock entries {sorted(unknown)}; "
                          f"known: {sorted(VIEWER_FEATURES)}")
+    for scenario in (config["grading"] or {}).get("scenarios", []):
+        _check_randomize(path, scenario.get("randomize") or {})
+        _check_corners(path, scenario)
     return Chapter(id=cid, title=raw.get("title", path.parent.name), folder=path.parent,
                    config=config)
+
+
+def _check_randomize(path, randomize):
+    for group, entries in randomize.items():
+        if group not in RANDOMIZE:
+            raise ValueError(f"{path}: unknown randomize group {group!r}; known: {sorted(RANDOMIZE)}")
+        allowed = RANDOMIZE[group]
+        for key, bounds in entries.items():
+            if allowed is not None and key not in allowed:
+                raise ValueError(f"{path}: randomize.{group} has no {key!r}; known: {sorted(allowed)}")
+            fixed = isinstance(bounds, (int, float)) and not isinstance(bounds, bool)
+            ranged = (isinstance(bounds, list) and len(bounds) == 2
+                      and all(isinstance(b, (int, float)) for b in bounds) and bounds[0] <= bounds[1])
+            if not (fixed or ranged):
+                raise ValueError(f"{path}: randomize.{group}.{key} must be [low, high] or a number")
+        if group in ("gust", "kick") and set(entries) != RANDOMIZE[group]:
+            raise ValueError(f"{path}: randomize.{group} needs all of {sorted(RANDOMIZE[group])}")
+
+
+def _check_corners(path, scenario):
+    randomize = scenario.get("randomize") or {}
+    for corner in scenario.get("corners") or []:
+        name = corner.get("name")
+        if not name:
+            raise ValueError(f"{path}: every corner needs a name")
+        for group, entries in corner.items():
+            if group == "name":
+                continue
+            for key, end in entries.items():
+                if key not in randomize.get(group, {}):
+                    raise ValueError(f"{path}: corner {name!r} sets {group}.{key}, "
+                                     "which the scenario doesn't randomize")
+                if not (end in ("low", "high", "mid") or isinstance(end, (int, float))):
+                    raise ValueError(f"{path}: corner {name!r} {group}.{key} must be "
+                                     "low, high, mid or a number")
 
 
 def viewer_features(chapter):

@@ -32,3 +32,6 @@ include = ["flightlab*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Slow tests (full grading calibration) run only on request: pytest -m slow
+addopts = "-m 'not slow'"
+markers = ["slow: full chapter grading runs (minutes); run with -m slow"]
