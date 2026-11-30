@@ -128,7 +128,7 @@ A **hold** is a stretch of at least 3 s where the commanded pitch stays the same
 
 | Check | Need | Meaning |
 |---|---|---|
-| On command: steady-state error | ≤ 1.5° | The average size of the error θ_cmd − θ is small. |
+| On command: steady-state error | ≤ 1.5° | The average size of the error $`\theta_{cmd} - \theta`$ is small. |
 | Trimmed: pitch rate | ≤ 1°/s | The nose no longer moves up or down. |
 | Stable: pitch swing | ≤ 0.5° | The highest θ minus the lowest θ is small: no oscillation and no drift. |
 

@@ -52,7 +52,7 @@ Press **Reset air** when you're done.
 ## Your task
 
 Make `update` return a constant elevator that holds θ = 0. In this chapter the
-commanded pitch θ_cmd is always 0. Find the value two ways:
+commanded pitch $`\theta_{cmd}`$ is always 0. Find the value two ways:
 
 1. **By experiment:** `flightlab run 1.01 --manual`, and adjust the slider until
    the nose stays level.
@@ -87,7 +87,7 @@ A **hold** is a stretch of at least 3 s where the commanded pitch stays the same
 
 | Check | Need | Meaning |
 |---|---|---|
-| On command: steady-state error | ≤ 0.5° | The average size of the error θ_cmd − θ is small. |
+| On command: steady-state error | ≤ 0.5° | The average size of the error $`\theta_{cmd} - \theta`$ is small. |
 | Trimmed: pitch rate | ≤ 1°/s | The nose no longer moves up or down. |
 | Stable: pitch swing | ≤ 0.5° | The highest θ minus the lowest θ is small: no oscillation and no drift. |
 
