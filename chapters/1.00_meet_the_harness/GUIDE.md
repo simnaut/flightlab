@@ -8,8 +8,10 @@ rotate nose-up or nose-down. The air blows past it at a constant 55 m/s. The
 only control surface that matters is the **elevator**, the hinged flap at the
 back of the horizontal tail.
 
-You write no code in this chapter. The goal is to learn how the aircraft
-moves before you control it.
+In the next chapters, you write a **controller**: the code that reads the
+aircraft's sensors and decides how to move the elevator. You write no code in
+this chapter. The goal is to learn how the aircraft moves before you control
+it.
 
 ## Observe
 
@@ -24,7 +26,8 @@ moves before you control it.
    ends the run and saves it, so `flightlab replay latest` can show it again.
    Closing the browser tab doesn't stop anything; reload the page to get back.
 
-   The aircraft starts 10° nose-up. Watch it swing down, overshoot, and settle.
+   The aircraft starts 10° nose-up. Watch it swing down, overshoot (swing past
+   the angle where it ends up), and settle.
    How many swings before it stops? Where does it settle? (Not at 0°!) Press
    **Reset** to watch it again.
 
@@ -48,6 +51,8 @@ few buttons. More appears as the chapters need it.
 
 The runs above follow from one equation. The stand removes every motion except pitch, so the whole **plant** (the
 system that your controller controls) is one equation: rotational acceleration = pitching moment ÷ moment of inertia.
+A **moment** is a turning force (a torque). A dot over a symbol means its rate
+of change with time, so $`\dot{q}`$ is the rate of change of the pitch rate.
 
 ```math
 I_{yy}\,\dot{q} = \bar{q}\,S\,\bar{c}\;C_m, \qquad \dot{\theta} = q
@@ -59,16 +64,18 @@ I_{yy}\,\dot{q} = \bar{q}\,S\,\bar{c}\;C_m, \qquad \dot{\theta} = q
 | $`q`$ | pitch rate (rad/s) |
 | $`I_{yy}`$ | moment of inertia about the pitch axis (kg m²) |
 | $`\bar{q} = \tfrac{1}{2}\rho V^2`$ | dynamic pressure (Pa) |
+| $`\rho`$ | air density (kg/m³) |
 | $`S,\ \bar{c}`$ | wing area (m²) and mean chord (m) |
 | $`C_m`$ | pitching-moment coefficient (dimensionless) |
 | $`\alpha`$ | angle of attack: the angle between the wing and the air (rad) |
-| $`\delta_e`$ | elevator angle: trailing edge down is positive (rad) |
+| $`\delta_e`$ | elevator angle: trailing edge (the rear edge) down is positive (rad) |
 | $`V`$ | airspeed (m/s) |
 
 The dynamic pressure $`\bar{q}`$ and the pitch rate $`q`$ are different
 quantities with similar symbols.
 
-The pitching-moment coefficient is built from **stability derivatives**:
+The pitching-moment coefficient is built from **stability derivatives**. Each
+stability derivative tells how much $`C_m`$ changes when one quantity changes:
 
 ```math
 C_m = C_{m_0} + C_{m_\alpha}\,\alpha + C_{m_q}\,\frac{q\,\bar{c}}{2V} + C_{m_{\delta_e}}\,\delta_e

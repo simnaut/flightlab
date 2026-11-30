@@ -24,7 +24,12 @@ how long:
 I(t) = \int_0^t e(\tau)\,d\tau \quad\approx\quad I_{k} = I_{k-1} + e_k\,\Delta t
 ```
 
-The full PID law:
+$`\tau`$ is the time inside the integral, from 0 to now. Your code uses the
+form on the right: at each update $`k`$, it adds the error $`e_k`$ times the
+time step $`\Delta t`$ (the `dt` argument of `update`).
+
+Your controller now has proportional, integral and derivative action. It is
+a **proportional-integral-derivative (PID) controller**. Its equation is:
 
 ```math
 \delta_e = -\left(K_p\,e + K_i \int e\,dt\right) + K_d\,q
