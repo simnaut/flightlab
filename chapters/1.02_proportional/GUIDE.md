@@ -2,9 +2,29 @@
 
 ## What's new
 
-**Feedback.** From now on, the commanded pitch angle changes: hold level,
-step to +5° at t = 4 s, then step to −3° at t = 12 s. A constant elevator can't
-follow that. Your controller has to **look at the error** and react.
+**Feedback.** In 1.01, your controller returned the same elevator angle at
+every update. It never looked at the aircraft, so it was **open loop**. In
+this chapter, your controller measures the pitch angle θ at every update and
+uses the measurement to choose the elevator angle. This use of the
+measurement is called **feedback**, and a controller that uses feedback is
+**closed loop**.
+
+Feedback is necessary now, because the commanded pitch angle $`\theta_{cmd}`$
+changes during the run. A change from one value to another at a single instant
+is called a **step**:
+
+| Time | Commanded pitch angle |
+|---|---|
+| 0 to 4 s | 0° (level) |
+| 4 to 12 s | +5° |
+| 12 to 20 s | −3° |
+
+One constant elevator angle holds the aircraft at only one pitch angle, so a
+constant elevator cannot follow these steps. Your controller must compare θ
+with $`\theta_{cmd}`$. The difference is the **error**. When the nose is below
+the command, the controller moves the elevator to raise the nose. When the
+nose is above the command, the controller moves the elevator to lower the
+nose.
 
 **New in grading:** the aircraft now changes from run to run, like a real
 aircraft that never quite matches its data sheet. Your controller must work
@@ -35,7 +55,7 @@ completely.
 
 ## Why it behaves this way
 
-The **error** is how far you are from where you want to be:
+As an equation, the error $`e`$ is:
 
 ```math
 e = \theta_{cmd} - \theta
