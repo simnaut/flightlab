@@ -11,7 +11,17 @@ oscillation.
 **New in the viewer:** a **pitch rate** plot (q, in deg/s) and `q` in the
 readout.
 
-## Physics you need
+## Observe first
+
+```
+flightlab new 1.03
+flightlab grade 1.03
+```
+
+Your 1.02 controller probably passes the On command check, but fails the
+Overshoot and Settling time checks.
+
+## Why it behaves this way
 
 Put your P controller into the stand's equation of motion. If you ignore the
 constant terms, the equation has the form of a mass-spring-damper. The right
@@ -55,16 +65,6 @@ c = \bar{q}S\bar{c}\left(|C_{m_q}|\,\frac{\bar{c}}{2V} + |C_{m_{\delta_e}}|\,K_d
 
 A damping ratio around $`\zeta \approx 0.7`$ gives a quick response with only
 about 5 % overshoot.
-
-## Observe first
-
-```
-flightlab new 1.03
-flightlab grade 1.03
-```
-
-Your 1.02 controller probably passes the On command check, but fails the
-Overshoot and Settling time checks.
 
 ## Your task
 

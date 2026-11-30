@@ -11,9 +11,42 @@ back of the horizontal tail.
 You write no code in this chapter. The goal is to learn how the aircraft
 moves before you control it.
 
-## Physics you need
+## Observe
 
-The stand removes every motion except pitch, so the whole **plant** (the
+1. **Open loop.** No controller, elevator held at zero:
+
+   ```
+   flightlab run 1.00 --open-loop
+   ```
+
+   The viewer opens in your web browser. If it doesn't, click the link printed
+   in the terminal. When you're done, press **Ctrl+C** in the terminal: that
+   ends the run and saves it, so `flightlab replay latest` can show it again.
+   Closing the browser tab doesn't stop anything; reload the page to get back.
+
+   The aircraft starts 10° nose-up. Watch it swing down, overshoot, and settle.
+   How many swings before it stops? Where does it settle? (Not at 0°!) Press
+   **Reset** to watch it again.
+
+2. **Fly it by hand.**
+
+   ```
+   flightlab run 1.00 --manual
+   ```
+
+   Use the slider or the arrow keys. The keys work like a pilot's control stick:
+   ↓ pulls the stick back, which raises the nose. ↑ pushes the stick forward,
+   which lowers the nose.
+   Try to hold the nose exactly level (pitch angle θ = 0). Watch the orange elevator at the
+   tail: small moves are drawn enlarged so you can see them, while the plot and
+   the readout show the true angle.
+
+The viewer starts simple: the aircraft, a pitch plot, an elevator plot, and a
+few buttons. More appears as the chapters need it.
+
+## Why it behaves this way
+
+The runs above follow from one equation. The stand removes every motion except pitch, so the whole **plant** (the
 system that your controller controls) is one equation: rotational acceleration = pitching moment ÷ moment of inertia.
 
 ```math
@@ -61,42 +94,9 @@ Find these in `flightlab/models/aero.py` and the numbers in
 T. W. McLain, *Small Unmanned Aircraft: Theory and Practice*, or the section on
 "longitudinal static stability" in any flight dynamics text.
 
-## Observe
-
-1. **Open loop.** No controller, elevator held at zero:
-
-   ```
-   flightlab run 1.00 --open-loop
-   ```
-
-   The viewer opens in your web browser. If it doesn't, click the link printed
-   in the terminal. When you're done, press **Ctrl+C** in the terminal: that
-   ends the run and saves it, so `flightlab replay latest` can show it again.
-   Closing the browser tab doesn't stop anything; reload the page to get back.
-
-   The aircraft starts 10° nose-up. Watch it swing down, overshoot, and settle.
-   How many swings before it stops? Where does it settle? (Not at 0°!) Press
-   **Reset** to watch it again.
-
-2. **Fly it by hand.**
-
-   ```
-   flightlab run 1.00 --manual
-   ```
-
-   Use the slider or the arrow keys. The keys work like a pilot's control stick:
-   ↓ pulls the stick back, which raises the nose. ↑ pushes the stick forward,
-   which lowers the nose.
-   Try to hold the nose exactly level (θ = 0). Watch the orange elevator at the
-   tail: small moves are drawn enlarged so you can see them, while the plot and
-   the readout show the true angle.
-
-The viewer starts simple: the aircraft, a pitch plot, an elevator plot, and a
-few buttons. More appears as the chapters need it.
-
 ## Your task
 
-Explore the aircraft with the two runs above. Then look at
+Explore the aircraft with the two runs in Observe. Then look at
 `student/ch01_00.py`, the template for your controllers. When you are ready,
 go to chapter 1.01.
 

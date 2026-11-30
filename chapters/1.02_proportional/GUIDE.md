@@ -23,7 +23,17 @@ the aircraft.
   controller bring the nose back.
 - A plot for each value that you `self.log()`.
 
-## Physics you need
+## Observe first
+
+```
+flightlab new 1.02
+flightlab run 1.02
+```
+
+Your trim controller from 1.01 holds level until t = 4 s, then ignores the steps
+completely.
+
+## Why it behaves this way
 
 The **error** is how far you are from where you want to be:
 
@@ -53,16 +63,6 @@ nonzero error, because the elevator angle is $`K_p`$ times the error. Setting $`
 
 Bigger $`K_p`$ gives smaller error. But watch what else happens when you raise
 it.
-
-## Observe first
-
-```
-flightlab new 1.02
-flightlab run 1.02
-```
-
-Your trim controller from 1.01 holds level until t = 4 s, then ignores the steps
-completely.
 
 ## Your task
 
