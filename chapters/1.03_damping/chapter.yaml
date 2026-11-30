@@ -67,9 +67,9 @@ grading:
     - metric: residual_motion
       max: 0.5
     - metric: overshoot
-      max: 10   # P overshoots about 50 %; PD about 2 %
+      max: 10   # P (K_p 3) overshoots about 54 %; PD about 2 %
     - metric: settling_time
-      max: 1.0   # P settles in about 1.6 s; PD in about 0.4 s
+      max: 1.0   # P (K_p 3) settles in about 1.8 s; PD in about 0.4 s
 
 # What appears in the viewer from this chapter on (see VIEWER_FEATURES in
 # flightlab/scenario/chapter.py). Earlier chapters' elements stay.

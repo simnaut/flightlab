@@ -1,8 +1,9 @@
 """Local web server for the viewer: static client files + one WebSocket.
 
-Listens on 127.0.0.1 only. The page URL carries a random per-run token that
-the WebSocket must present: any web page can open a WebSocket to localhost,
-and without the token another site could drive the student's run.
+Listens on 127.0.0.1 by default (``--host`` picks another address). The page
+URL carries a random per-run token that the WebSocket must present: any web
+page can open a WebSocket to localhost, and without the token another site
+could drive the student's run.
 
 Messages are JSON objects with a ``type`` (see HARNESS_DESIGN.md §5.1):
     server -> browser: hello (once), frame (~30 Hz)
