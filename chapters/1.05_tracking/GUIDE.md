@@ -7,7 +7,7 @@ manoeuvres that the pilot flies in order. This card has steps, a slow pitch-up
 ramp, a hold, a pitch-down ramp, and a fast **doublet**: a quick step up, a
 quick step down, and a return to level.
 
-| Time | Command θ_cmd |
+| Time | Command $`\theta_{cmd}`$ |
 |---|---|
 | 0 to 3 s | 0° |
 | 3 to 8 s | +4° |
@@ -113,7 +113,7 @@ A **hold** is a stretch of at least 3 s where the commanded pitch stays the same
 
 | Check | Need | Meaning |
 |---|---|---|
-| On command: steady-state error | ≤ 0.2° | The average size of the error θ_cmd − θ is small. |
+| On command: steady-state error | ≤ 0.2° | The average size of the error $`\theta_{cmd} - \theta`$ is small. |
 | Trimmed: pitch rate | ≤ 1°/s | The nose no longer moves up or down. |
 | Stable: pitch swing | ≤ 0.5° | The highest θ minus the lowest θ is small: no oscillation and no drift. |
 

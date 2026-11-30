@@ -41,7 +41,7 @@ The pitching-moment coefficient is built from **stability derivatives**:
 C_m = C_{m_0} + C_{m_\alpha}\,\alpha + C_{m_q}\,\frac{q\,\bar{c}}{2V} + C_{m_{\delta_e}}\,\delta_e
 ```
 
-The term $`q\,\bar{c}/2V`$ is the pitch rate made dimensionless.
+The term $`q\bar{c}/(2V)`$ is the pitch rate made dimensionless.
 
 - $`C_{m_\alpha} < 0`$: **static stability.** If the nose goes up, the angle of
   attack $`\alpha`$ goes up, and the tail pushes the nose back down. A

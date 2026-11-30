@@ -29,7 +29,7 @@ AERO = {"Cm0": "C_{m_0}", "Cm_alpha": "C_{m_\\alpha}", "Cm_q": "C_{m_q}",
 # metric -> (name in the grader report, unit, what it means)
 CHECKS = {
     "steady_state_error": ("On command: steady-state error", "°",
-                           "The average size of the error θ_cmd − θ is small."),
+                           "The average size of the error $`\\theta_{cmd} - \\theta`$ is small."),
     "residual_rate": ("Trimmed: pitch rate", "°/s",
                       "The nose no longer moves up or down."),
     "residual_motion": ("Stable: pitch swing", "°",

@@ -129,7 +129,7 @@ A **hold** is a stretch of at least 3 s where the commanded pitch stays the same
 
 | Check | Need | Meaning |
 |---|---|---|
-| On command: steady-state error | ≤ 1.5° | The average size of the error θ_cmd − θ is small. |
+| On command: steady-state error | ≤ 1.5° | The average size of the error $`\theta_{cmd} - \theta`$ is small. |
 | Trimmed: pitch rate | ≤ 1°/s | The nose no longer moves up or down. |
 | Stable: pitch swing | ≤ 0.5° | The highest θ minus the lowest θ is small: no oscillation and no drift. |
 
@@ -159,9 +159,9 @@ Each check uses the worst value from all the runs.
 ## Questions
 
 1. Use the formula above with the numbers in `trainer.yaml`. What $`K_p`$
-   keeps the steady-state error under 1° at θ_cmd = −3°? Does the sim agree?
+   keeps the steady-state error under 1° at $`\theta_{cmd} = -3^\circ`$? Does the sim agree?
 2. Now use the coefficient ranges in Pass criteria. Which end of each range
-   makes the error at θ_cmd = −3° biggest? What $`K_p`$ keeps the error under
+   makes the error at $`\theta_{cmd} = -3^\circ`$ biggest? What $`K_p`$ keeps the error under
    the grader's 1.5° for that aircraft?
 3. As $`K_p`$ grows, the error shrinks. What gets worse?
 4. Why can't a P controller alone ever get the error to exactly zero here?
