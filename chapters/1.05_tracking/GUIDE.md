@@ -3,8 +3,8 @@
 ## What's new
 
 A longer **test card**. In flight testing, a test card is a fixed list of
-manoeuvres that the pilot flies in order. This card has steps, a slow pitch-up
-ramp, a hold, a pitch-down ramp, and a fast **doublet**: a quick step up, a
+maneuvers that the pilot flies in order. This card has steps, a slow pitch-up
+**ramp** (a command that changes at a steady rate), a hold, a pitch-down ramp, and a fast **doublet**: a quick step up, a
 quick step down, and a return to level.
 
 | Time | Command $`\theta_{cmd}`$ |
@@ -24,7 +24,7 @@ And a new rule: an **elevator budget**. A real aircraft can move its elevator
 only a limited angle, so you must stay within **15°**.
 
 This chapter is about **tuning**: trading tracking accuracy against how hard
-the controller works.
+the controller works. **Tracking** means following a command that changes.
 
 ## Observe first
 
@@ -47,9 +47,9 @@ No new physics. This chapter is about trade-offs:
 - During a **ramp**, the command keeps moving. The controller needs a small
   error to keep the elevator moving with it. More gain means less lag, but more
   gain means bigger elevator jumps on steps.
-- The grader measures **RMS error**, the typical size of the error over
-  the card. It starts after the first second, so the starting angle does not
-  count:
+- The grader measures the **root mean square (RMS) error**, the typical size
+  of the error over the card. It starts after the first second, so the
+  starting angle does not count. $`T`$ is the length of the card (40 s):
 
 ```math
 e_{RMS} = \sqrt{\frac{1}{T-1}\int_1^T e^2\,dt}

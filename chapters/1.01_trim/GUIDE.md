@@ -27,8 +27,8 @@ Before you fix that, try the wind tunnel. Drag the blue arrow or use the
 sliders:
 
 - Tilt the air with the **flow angle** (up-flow is positive). Watch θ and α
-  separate in the pitch plot: α = θ + flow angle. This is what a gust does to
-  an aircraft.
+  separate in the pitch plot: α = θ + flow angle. A gust (a sudden change in
+  the air that flows over the aircraft) does the same to a real aircraft.
 - Each air setting has two choices. **Smooth** changes the air over 1 second.
   **Sudden** changes the air at once, like a sharp-edged gust.
 - Change the **airspeed** to 25 m/s, choose **Sudden**, and move the flow
@@ -51,7 +51,9 @@ C_m = C_{m_0} + C_{m_\alpha}\,\alpha + C_{m_{\delta_e}}\,\delta_e = 0
 
 ## Your task
 
-Make `update` return a constant elevator that holds θ = 0. In this chapter the
+Your controller is a class in `student/ch01_01.py`. Its `update` method is
+the part that the harness calls 50 times a second, and it returns the
+elevator angle. Make `update` return a constant elevator that holds θ = 0. In this chapter the
 commanded pitch $`\theta_{cmd}`$ is always 0. Find the value two ways:
 
 1. **By experiment:** `flightlab run 1.01 --manual`, and adjust the slider until

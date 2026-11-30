@@ -3,7 +3,8 @@
 ## What's new
 
 The same pitch steps as 1.02. The **overshoot** limit drops from 60 % to 10 %,
-and the grader also checks **settling time**. At every gain that passes 1.02,
+and the grader also checks **settling time**: the time until θ stays close
+to its final value. At every gain that passes 1.02,
 a P controller overshoots each step by about half of the step, and then the
 aircraft oscillates. In this chapter you add **damping** to stop the
 oscillation.
@@ -24,8 +25,11 @@ Overshoot and Settling time checks.
 ## Why it behaves this way
 
 Put your P controller into the stand's equation of motion. If you ignore the
-constant terms, the equation has the form of a mass-spring-damper. The right
-side holds the constant terms and the command:
+constant terms, the equation has the form of a mass-spring-damper: a mass on a
+spring, with a damper that resists motion, like a car's shock absorber. Two
+dots over a symbol mean the second rate of change with time, so
+$`\ddot{\theta}`$ is the angular acceleration. The right side holds the
+constant terms and the command:
 
 ```math
 I_{yy}\,\ddot{\theta} + \underbrace{c}_{\text{damping}}\,\dot{\theta} + \underbrace{k}_{\text{stiffness}}\,\theta = \ldots
@@ -36,25 +40,29 @@ k = \bar{q}S\bar{c}\,\left(|C_{m_\alpha}| + |C_{m_{\delta_e}}|\,K_p\right), \qqu
 c = \bar{q}S\bar{c}\,|C_{m_q}|\,\frac{\bar{c}}{2V}
 ```
 
-The natural frequency and damping ratio are:
+The natural frequency $`\omega_n`$ tells how fast the aircraft swings. The
+damping ratio $`\zeta`$ tells how fast the swing dies out: at 0 the swing never
+stops, and at 1 or more the aircraft does not overshoot.
 
 ```math
 \omega_n = \sqrt{k / I_{yy}}, \qquad \zeta = \frac{c}{2\sqrt{k\,I_{yy}}}
 ```
 
 Raising $`K_p`$ raises the stiffness $`k`$, but the damping $`c`$ stays the
-same. So $`\zeta`$ **drops**: more overshoot, more ringing. That's what you saw in
+same. So $`\zeta`$ **drops**: more overshoot and more oscillation. That's what you saw in
 1.02.
 
 The fix is to add damping **with the elevator**: push against the pitch
-**rate**. That's **derivative (D) action**:
+**rate**. That's **derivative (D) action**. A controller with P and D action is a
+**PD controller**:
 
 ```math
 \delta_e = -K_p\, e + K_d\, q
 ```
 
 Why $`+K_d\,q`$? If the nose is rising ($`q > 0`$), you want nose-down, which is
-positive elevator. You measure $`q`$ directly with a rate gyro
+positive elevator. You measure $`q`$ directly with a rate gyro (a sensor that measures the
+rotation rate)
 (`observations.sensors.q`), so there's no need to differentiate the error.
 
 With D action, the damping becomes:
@@ -148,7 +156,8 @@ Each check uses the worst value from all the runs.
 
 ## Things to try
 
-- A very large $`K_d`$: what does an **overdamped** response look like?
+- A very large $`K_d`$ makes the response **overdamped**: so much damping that
+  the response is slow and has no overshoot. What does it look like?
 - Kick it with and without D. Compare how fast it stops.
 - Plot the two parts separately: `self.log("p_term", ...)`,
   `self.log("d_term", ...)`. Which one does the work right after a step?

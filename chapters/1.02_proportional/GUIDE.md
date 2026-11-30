@@ -10,8 +10,17 @@ measurement is called **feedback**, and a controller that uses feedback is
 **closed loop**.
 
 Feedback is necessary now, because the commanded pitch angle $`\theta_{cmd}`$
-changes during the run. A change from one value to another at a single instant
-is called a **step**:
+changes during the run.
+
+On a real aircraft, the pilot or the autopilot changes the pitch angle to
+climb, to descend and to hold an altitude. An autopilot's altitude hold, for
+example, does not move the elevator itself. It calculates the pitch angle that
+the aircraft needs and gives that angle as a command to a pitch controller
+like yours. You build that altitude loop in Part IV, on top of the pitch
+controller from this Part.
+
+In this chapter, the command changes in steps. A **step** is a change from one
+value to another at a single instant:
 
 | Time | Commanded pitch angle |
 |---|---|
@@ -67,6 +76,9 @@ A **proportional (P) controller** sets the elevator in proportion to the error:
 \delta_e = -K_p\, e
 ```
 
+$`K_p`$ is the **proportional gain**: the number of degrees of elevator for each
+degree of error.
+
 **Why the minus sign?** If the nose is too low, $`e > 0`$. You need nose-up,
 which is **negative** elevator (trailing edge up). Get this sign wrong and the
 controller pushes the nose the wrong way. The nose moves further and further
@@ -75,7 +87,7 @@ from the command, until the nose reaches the stand's mechanical stop at ±35°. 
 **Steady-state error.** Once things settle, a P controller usually doesn't land
 exactly on the command. The aircraft settles where the elevator moment balances
 the aircraft's own moments. To hold that elevator angle, a P controller needs a
-nonzero error, because the elevator angle is $`K_p`$ times the error. Setting $`C_m = 0`$ with your control law gives:
+nonzero error, because the elevator angle is $`K_p`$ times the error. Setting $`C_m = 0`$ with your controller's equation gives the steady-state error $`e_{ss}`$:
 
 ```math
 |e_{ss}| = \frac{\left|\,C_{m_0} + C_{m_\alpha}\,\theta_{cmd}\,\right|}{|C_{m_\alpha}| + |C_{m_{\delta_e}}|\,K_p}
@@ -86,13 +98,25 @@ it.
 
 ## Your task
 
-Replace the constant elevator with a P controller:
+Replace the constant elevator with a P controller. Put the gain at the top of
+your file, below the `import` line:
+
+```python
+KP = 0.5
+```
+
+Then change `update`:
 
 ```python
 error = observations.ref.theta - observations.sensors.theta
 self.log("error_deg", error / DEG)      # plot it!
 return Command(elevator=-KP * error)
 ```
+
+`observations.ref.theta` is the commanded pitch angle, and
+`observations.sensors.theta` is the measured pitch angle, both in radians.
+`self.log` records a value under a name of your choice, and the viewer plots
+it.
 
 Start with `KP = 0.5`, then increase it. Watch the **Pitch angle** plot after
 each change.
