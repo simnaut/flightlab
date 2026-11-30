@@ -312,6 +312,34 @@ The pivot of a gimbal rig is always at the CG, so gravity puts no torque on
 the rig. In the later chapters where the CG moves, the CG moves *relative to
 the aerodynamic center*. That movement is what changes the stability.
 
+The pitch stand (`pitch_gimbal`) has mechanical end stops at θ = ±35°, like
+the travel limits of a real wind-tunnel stand. The stops have these purposes:
+
+- **Model range.** In Part I, the pitching moment is a linear function of α,
+  and on the stand α equals θ. Far from level, this model has no physical
+  meaning. The stops keep an unstable controller from turning the aircraft
+  over, which would show behavior that no real aircraft has.
+- **Euler angles.** The controller reads θ as an Euler angle, which is
+  singular at ±90°. The stops keep θ far from that angle.
+- **A clear failure.** A controller with too much gain holds the nose against
+  a stop. The student sees the failure at once.
+
+The exact angle is not important. Any angle well below 90°, and above the
+angles of normal runs, has the same effect. A normal run never reaches a
+stop.
+
+Each stop is a stiff spring with a damper, not a rigid limit. The spring
+pushes back with 2 × 10⁶ N·m for each radian past the stop. The damper adds
+10⁵ N·m·s/rad, but only while the nose moves further into the stop. The stop
+is therefore damped to about 83 % of critical damping, at a natural frequency
+of about 33 rad/s. The 200 Hz integrator steps this frequency with a large
+margin. The spring is one more moment in `f`, so the dynamics function stays
+pure and smooth (§4.3). A rigid limit would have to reset θ and q outside
+`f`. Because the stop is a spring, the nose can go a little past 35°. With
+full nose-up elevator (60°) at 55 m/s, the nose reaches about 38°, and then it
+rests at about 36°. The grader has no check for the stops. A controller that
+reaches a stop fails the chapter's normal checks.
+
 ### 4.5 Aircraft
 
 The aircraft is a generic light trainer with a high wing and tricycle landing
