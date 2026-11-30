@@ -6,7 +6,16 @@ The On command check gets strict: steady-state error **≤ 0.2°**. Your PD
 controller can't get there without enormous gain. You'll add an **integral
 (I) term** that removes the error entirely.
 
-## Physics you need
+## Observe first
+
+```
+flightlab new 1.04
+flightlab grade 1.04
+```
+
+Your 1.03 controller fails the On command check.
+
+## Why it behaves this way
 
 The **integral** of the error adds up how much error there has been, and for
 how long:
@@ -40,15 +49,6 @@ def update(self, observations, dt):
     error = ...
     self.integral += error * dt
 ```
-
-## Observe first
-
-```
-flightlab new 1.04
-flightlab grade 1.04
-```
-
-Your 1.03 controller fails the On command check.
 
 ## Your task
 

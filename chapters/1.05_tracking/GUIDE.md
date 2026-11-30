@@ -26,7 +26,18 @@ only a limited angle, so you must stay within **15°**.
 This chapter is about **tuning**: trading tracking accuracy against how hard
 the controller works.
 
-## Physics you need
+## Observe first
+
+```
+flightlab new 1.05
+flightlab run 1.05
+flightlab grade 1.05
+```
+
+Your 1.04 controller probably tracks well, but it uses more than 15° of
+elevator on the doublet. Look at the **Elevator** plot.
+
+## Why it behaves this way
 
 No new physics. This chapter is about trade-offs:
 
@@ -43,17 +54,6 @@ No new physics. This chapter is about trade-offs:
 ```math
 e_{RMS} = \sqrt{\frac{1}{T-1}\int_1^T e^2\,dt}
 ```
-
-## Observe first
-
-```
-flightlab new 1.05
-flightlab run 1.05
-flightlab grade 1.05
-```
-
-Your 1.04 controller probably tracks well, but it uses more than 15° of
-elevator on the doublet. Look at the **Elevator** plot.
 
 ## Your task
 

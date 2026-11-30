@@ -13,18 +13,6 @@ system starts from a trim point.
 - The angle of attack α, in the side view, the readout and the pitch plot.
 - A plot of the tunnel air.
 
-## Physics you need
-
-The aircraft stops rotating when the pitching moment is zero:
-
-```math
-C_m = C_{m_0} + C_{m_\alpha}\,\alpha + C_{m_{\delta_e}}\,\delta_e = 0
-```
-
-(The $`C_{m_q}`$ term is zero once $`q = 0`$.) You want θ = 0, and on the stand
-α = θ. So there's exactly one elevator angle that makes the moment zero at
-θ = 0. That's the **trim elevator**.
-
 ## Observe first
 
 ```
@@ -48,6 +36,18 @@ sliders:
   same at 70 m/s. Does it swing faster or slower?
 
 Press **Reset air** when you're done.
+
+## Why it behaves this way
+
+The aircraft stops rotating when the pitching moment is zero:
+
+```math
+C_m = C_{m_0} + C_{m_\alpha}\,\alpha + C_{m_{\delta_e}}\,\delta_e = 0
+```
+
+(The $`C_{m_q}`$ term is zero once $`q = 0`$.) You want θ = 0, and on the stand
+α = θ. So there's exactly one elevator angle that makes the moment zero at
+θ = 0. That's the **trim elevator**.
 
 ## Your task
 

@@ -845,16 +845,23 @@ Each chapter is a folder:
 chapters/1.04_integral/
   chapter.yaml     # rig, enabled effects, observations fields, scenarios, pass criteria,
                    # viewer elements unlocked (§5.3)
-  GUIDE.md         # concept, physics you need, your task, things to try, questions
+  GUIDE.md         # what's new, observe first, the physics, your task, pass criteria,
+                   # things to try, questions
 ```
 
 Every `GUIDE.md` has these sections:
 
 1. **What's new**: the one thing that changed, and why real aircraft have it.
-2. **Physics you need**: a short explanation, with references to the
-   textbooks.
-3. **Observe first**: the student runs the previous controller on the new
-   chapter and describes what goes wrong. This step starts every chapter.
+2. **Observe first**: the student runs the previous controller on the new
+   chapter and describes what goes wrong. This step starts the work of every
+   chapter.
+3. **Why it behaves this way**: the physics that explains what the student
+   saw, with references to the textbooks. In chapters 1.00 to 1.05, a student
+   can pass by tuning alone. The physics explains each new term of the
+   controller and lets the student calculate gains before tuning. From the
+   later chapters of Part I on, such as gain scheduling (1.14) and the CG
+   chapters (1.15 and 1.16), the student needs the physics to design the
+   controller.
 4. **Your task**: what the student implements.
 5. **Pass criteria**: the numbers that the grader tests. A program writes this
    section from `chapter.yaml` (§8).
